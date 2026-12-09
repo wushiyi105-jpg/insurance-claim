@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -16,8 +17,8 @@ console = Console()
 
 @app.command()
 def intake(
-    input_path: Path = typer.Option(..., "--input", "-i", exists=True, dir_okay=False),
-    out: Path = typer.Option(..., "--out", "-o", dir_okay=False),
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
 ) -> None:
     """Validate a case and write a model-pending draft."""
     try:
