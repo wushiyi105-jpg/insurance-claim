@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
+
 from yibao.domain.engine import CaseValidationError, build_draft, canonical_digest
 from yibao.iface.cli import app
 from yibao.iface.web import app as web_app
