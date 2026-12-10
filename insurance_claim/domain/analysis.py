@@ -712,7 +712,11 @@ def build_candidates(facts: dict[str, Any]) -> list[dict[str, Any]]:
     return candidates
 
 
-def build_evidence(normalized: dict[str, Any], facts: dict[str, Any]) -> list[dict[str, Any]]:
+def build_evidence(
+    normalized: dict[str, Any],
+    facts: dict[str, Any],
+    candidates: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     evidence: list[dict[str, Any]] = [
         {
             "evidence_id": "E00",
@@ -785,7 +789,7 @@ def build_evidence(normalized: dict[str, Any], facts: dict[str, Any]) -> list[di
     source_start = counter - len(normalized["sources"]) + 1
     source_ids = [f"E{index:02d}" for index in range(source_start, counter + 1)]
 
-    for candidate in build_candidates(facts):
+    for candidate in candidates:
         if candidate["kind"] == "item":
             allowed = [item_evidence[candidate["item_id"]], *source_ids]
         else:
@@ -844,7 +848,7 @@ def build_draft(case: dict[str, Any]) -> dict[str, Any]:
     normalized = validate_case(case)
     facts = build_hard_facts(normalized)
     candidates = build_candidates(facts)
-    evidence = build_evidence(normalized, facts)
+    evidence = build_evidence(normalized, facts, candidates)
     return {
         "schema_version": SCHEMA_VERSION,
         "case_id": normalized["case_id"],

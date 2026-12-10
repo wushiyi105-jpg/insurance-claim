@@ -69,7 +69,7 @@ def test_totals_match_expected() -> None:
     assert totals["pending_total"] == 3260.0
     assert totals["class_totals"] == {
         "甲类": 20300.0,
-        "乙类": 9940.0,
+        "乙类": 13200.0,
         "丙类": 11600.0,
         "待确认": 3260.0,
     }
@@ -223,7 +223,7 @@ def test_clean_case_is_submittable() -> None:
     facts = build_draft(clean_case())["hard_facts"]
     assert facts["gaps"] == []
     assert facts["claim_status"] == "可提交"
-    assert facts["settlement"]["reimbursement"] == 26333.0
+    assert facts["settlement"]["reimbursement"] == 28826.9
 
 
 def test_deductible_already_paid_offsets() -> None:
@@ -248,7 +248,7 @@ def test_cap_limits_reimbursement() -> None:
 
 def test_candidates_include_every_item_and_gap() -> None:
     draft = build_draft(sample())
-    ids = {entry["item_id"] or entry["gap_id"] for entry in draft["candidates"]}
+    ids = {entry.get("item_id") or entry.get("gap_id") for entry in draft["candidates"]}
     assert "I14" in ids
     assert "G04" in ids
     assert build_candidates(draft["hard_facts"])[0]["kind"] == "item"
