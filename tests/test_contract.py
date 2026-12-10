@@ -1,4 +1,4 @@
-"""Stage-A contract tests for yibao."""
+"""Stage-A contract tests for insurance_claim."""
 from __future__ import annotations
 
 import json
@@ -8,12 +8,12 @@ from typing import Any
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from yibao.domain.engine import CaseValidationError, build_draft, canonical_digest
-from yibao.iface.cli import app
-from yibao.iface.web import app as web_app
+from insurance_claim.domain.engine import CaseValidationError, build_draft, canonical_digest
+from insurance_claim.iface.cli import app
+from insurance_claim.iface.web import app as web_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "yibao-case.json"
+SAMPLE_PATH = ROOT / "examples" / "insurance-claim-case.json"
 runner = CliRunner()
 client = TestClient(web_app)
 
@@ -24,7 +24,7 @@ def sample() -> dict[str, Any]:
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
-    assert case["case_id"] == "yibao-synthetic-001"
+    assert case["case_id"] == "insurance-claim-synthetic-001"
     assert case["facts"]["synthetic"] is True
     assert case["sources"]
 

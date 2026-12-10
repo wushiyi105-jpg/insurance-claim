@@ -1,4 +1,4 @@
-"""FastAPI entry point for yibao."""
+"""FastAPI entry point for insurance_claim."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from yibao import __version__
-from yibao.domain.engine import CaseValidationError, build_draft
+from insurance_claim import __version__
+from insurance_claim.domain.engine import CaseValidationError, build_draft
 
 app = FastAPI(title="医保核算", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))

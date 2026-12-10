@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m yibao intake --input examples/yibao-case.json --out draft.json
-uvicorn yibao.iface.web:app --reload
+python -m insurance_claim intake --input examples/insurance-claim-case.json --out draft.json
+uvicorn insurance_claim.iface.web:app --reload
 ```
 
 ## Author

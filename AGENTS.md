@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-08-yibao-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-08-insurance-claim-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m yibao intake --input examples/yibao-case.json`
-- Web：`uvicorn yibao.iface.web:app`
+- CLI：`python -m insurance_claim intake --input examples/insurance-claim-case.json`
+- Web：`uvicorn insurance_claim.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

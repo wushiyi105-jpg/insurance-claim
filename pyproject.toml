@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "yibao"
+name = "insurance_claim"
 version = "0.1.0"
 description = "医保核算：纯核算器，输出可核对明细"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-yibao = "yibao.iface.cli:app"
+insurance_claim = "insurance_claim.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["yibao"]
+packages = ["insurance_claim"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["yibao"]
+known-first-party = ["insurance_claim"]

@@ -1,4 +1,4 @@
-"""Typer command line for yibao."""
+"""Typer command line for insurance_claim."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from yibao import __version__
-from yibao.domain.engine import CaseValidationError, build_draft, load_case
+from insurance_claim import __version__
+from insurance_claim.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="医保核算：纯核算器，输出可核对明细")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "yibao-case.json"
-    console.print(f"package=yibao version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "insurance-claim-case.json"
+    console.print(f"package=insurance_claim version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)
