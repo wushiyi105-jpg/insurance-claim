@@ -1,22 +1,40 @@
 # 医保核算
 
-纯核算器，输出可核对明细。本仓从「医疗/健康」场景的独立任务出发，不做通用聊天壳。
+逐笔算清「能报多少、为什么、还缺什么」的报销说明工具。输入一份待遇表、一张发票的费用明细和资料清单，程序先算出可报金额、个人负担构成与资料缺口，再让运行时模型在算定事实内写逐笔说明与补件行动。
 
-## 当前阶段
+## 同一批次里的差异
 
-阶段 A：原创骨架已建立。运行时模型核心路径尚未实现，正式结果不得由规则假装完成。当前 CLI/Web 只提供输入校验、硬事实摘要与 `model_pending` 草稿壳，后续阶段 B 才补齐真实模型调用、确认保存和导出。
+纯核算器，输出可核对明细：所有金额、比例、起付线、封顶与目录归类都由程序复算，模型只负责解释与组织行动，不参与算钱。
 
 ## 核心模型任务
 
 > 识别目录或待遇条件的资料缺口，按核算明细生成待核实报销说明
 
-正式产物：逐笔报销说明单
+正式产物：逐笔报销说明单（JSON / Markdown）
 
-模型负责语义判断、证据选择、归因、分办或生成内容；金额、比率、阈值、资格等硬条件由程序先算，模型不得改写。无模型、超时、非法输出或未知引用时保留输入和失败状态，不伪造成功。
+## 程序先算什么
 
-## 硬事实与来源
+1. 目录归类：甲类全额计入；乙类先按比例自付，余额计入；丙类或不在目录内全额自费；目录状态待确认的暂不计入并转为缺口。
+2. 起付线：按医院级别取待遇值，扣除年内已付部分；起付线高于本次计入基数时标记未达起付线。
+3. 报销：政策范围内费用 × 比例，受年度封顶剩余额度约束，超封顶部分单独列出。
+4. 个人负担拆分：起付线、乙类先行自付、目录外自费、待确认暂不计入、共付段自付、超封顶未报，拆分必须与总额闭合。
+5. 待遇条件核对 K1–K8：参保类型、有效期、定点、金额勾稽、起付线、封顶、资料齐全、目录依据。
+6. 缺口：缺失的必需资料、目录待确认、目录编码缺失、发票与明细不一致、非定点机构，每项带级别与影响金额。
 
-报销比例/起付线/封顶/目录 逐项算。样例为合成数据，只用于契约测试，不代表实时数据库；正式使用须标注地区、生效日期、版本和来源。
+合成样例结果：14 项费用、合计 48360.00 元、计入基数 32180.00 元、按 85% 可报 26333.00 元、个人负担 22027.00 元、4 个缺口（3 个阻断）。
+
+## 模型只能做什么
+
+- `summary`：60–400 字结论说明。
+- `item_notes`：逐笔一条，覆盖全部项目，分档必须原样照抄程序结论。
+- `gap_notes`：逐个缺口说明影响与补件办法。
+- `actions`：3–8 条行动，责任人限本人/医院/经办机构，阻断级缺口必须被至少一条行动引用。
+
+七类门禁：键集精确、逐笔一一对应、分档不得下调、缺口不得漏报或虚构、行动结构与优先级连续、数字逐字回溯、承诺/越权/造假措辞拦截。任何一条不过，整次生成显式失败，不写正式结果。
+
+## 用户可改
+
+行动文本可以在界面里逐条改写，或 CLI `--edit A1=...`。改写只换文字，提交时服务端重跑同一套门禁；改前改后写入 `edit_log`，模型原始摘要与确认版本摘要分开保存。
 
 ## 快速开始
 
@@ -24,36 +42,47 @@
 python -m venv .venv
 . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-python -m insurance_claim intake --input examples/insurance-claim-case.json --out draft.json
+
+export LLM_BASE_URL=https://your-endpoint/v1
+export LLM_MODEL=your-model
+export LLM_API_KEY=your-key
+
+insurance_claim intake  --input examples/insurance-claim-case.json --out facts.json
+insurance_claim review  --input examples/insurance-claim-case.json --out bundle.json
+insurance_claim confirm --input examples/insurance-claim-case.json --bundle bundle.json --out record.json
+insurance_claim show    --review-id <id>
+insurance_claim export  --review-id <id> --format md --out 说明单.md
+insurance_claim doctor
 uvicorn insurance_claim.iface.web:app --reload
 ```
 
-- CLI 独立读取 JSON 输入，写出 `model_pending` 草稿，并对缺失字段返回退出码 2。
-- Web 提供 `GET /`、`POST /intake` 与 `GET /healthz`，返回同一领域草稿结构。
-- `python -m insurance_claim doctor` 检查包版本和样例可读性。
+未配置模型时 `review` 退出码 3，模型输出不合规退出码 4，输入或改写非法退出码 2，找不到说明单退出码 5。
 
-## 输入样例
+Web：`/` 三步工作台（载入核算 → 生成说明并改写 → 确认导出），`/api/sample`、`/api/model-status`、`POST /api/intake`、`POST /api/review`、`POST /api/confirm`、`GET /api/reviews/{id}`、`/export.json`、`/export.md`、`/healthz`。
 
-`examples/insurance-claim-case.json` 为合成契约样例，结构包含 `case_id`、`title`、`context`、`facts`、`sources`。请勿把它当作真实业务记录。
+## 输入
+
+`examples/insurance-claim-case.json` 是合成样例：虚构的三级医院住院费用、虚构待遇表与目录表。结构为 `case_id / title / claim_date / synthetic / context / policy / claim / patient / items / documents / sources`。请勿当作真实参保人记录或真实地区标准。
 
 ## 目录
 
 ```text
 insurance_claim/
-  domain/       输入校验与草稿壳
+  domain/       analysis（核算与缺口）/ model（模型与门禁）/ engine（闭环）/ render / store
   iface/        Typer CLI / FastAPI Web
-  templates/    Web 首页
+  templates/    三步工作台
 examples/       合成输入
 docs/           商用标准、AI 能力边界、构建状态
-tests/          契约测试
+tests/          契约、门禁、全链路
 ```
 
 ## 开发边界
 
-- Python 3.10+；依赖用途与运行/开发区分见 `pyproject.toml`。
-- 不在仓库内提交真实 Key；`.env.example` 仅列变量名。
-- 阶段 B 起用合成 OpenAI 兼容 HTTP 端点跑通真实模型路径，真实模型效果另行记录。
-- 商用标准全文见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
+- Python 3.10+；运行时依赖与开发依赖分开见 `pyproject.toml`。
+- 不在仓库内提交真实 Key；`.env.example` 只列变量名。
+- CI 用本地合成 OpenAI 兼容端点验证真实模型路径，不访问外网、不使用真实 Key。
+- 金额、比例、起付线与封顶全部取自输入材料标注的版本；实际支付以经办机构核定为准。
+- 商用标准见 `docs/PRODUCT_STANDARD.md`，能力边界见 `docs/AI_CAPABILITIES.md`。
 
 ## 作者
 

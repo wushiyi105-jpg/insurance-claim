@@ -26,6 +26,9 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Test
+        env:
+          INSURANCE_CLAIM_SYNTHETIC_EVIDENCE: ${{ github.workspace }}/synthetic-http-evidence.json
+          INSURANCE_CLAIM_DB: ${{ github.workspace }}/pytest.db
         run: pytest -q --junitxml=junit.xml
       - name: Upload JUnit
         if: always()
@@ -34,3 +37,50 @@ jobs:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
           if-no-files-found: warn
+      - name: Upload synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-evidence-${{ matrix.python-version }}
+          path: synthetic-http-evidence.json
+          if-no-files-found: warn
+      - name: Wheel external install and CLI smoke
+        run: |
+          python -m pip wheel . --no-deps -w dist
+          python -m venv /tmp/insurance-claim-wheel
+          /tmp/insurance-claim-wheel/bin/pip install dist/*.whl
+          INSURANCE_CLAIM_DB=/tmp/insurance-claim-wheel.db \
+            /tmp/insurance-claim-wheel/bin/insurance_claim intake \
+            --input examples/insurance-claim-case.json --out /tmp/insurance-claim-facts.json
+          grep -q '"status": "facts_ready"' /tmp/insurance-claim-facts.json
+          INSURANCE_CLAIM_DB=/tmp/insurance-claim-wheel.db \
+            /tmp/insurance-claim-wheel/bin/insurance_claim doctor
+      - name: Unconfigured model must fail loudly
+        run: |
+          if env -u LLM_BASE_URL -u LLM_MODEL -u LLM_API_KEY \
+            INSURANCE_CLAIM_DB=/tmp/insurance-claim-wheel.db \
+            /tmp/insurance-claim-wheel/bin/insurance_claim review \
+            --input examples/insurance-claim-case.json --out /tmp/insurance-claim-bundle.json; then
+            echo "review must fail when the runtime model is not configured"
+            exit 1
+          fi
+          test ! -f /tmp/insurance-claim-bundle.json
+      - name: Web startup smoke
+        run: |
+          INSURANCE_CLAIM_DB=/tmp/insurance-claim-web.db \
+            /tmp/insurance-claim-wheel/bin/uvicorn insurance_claim.iface.web:app \
+            --host 127.0.0.1 --port 8766 > /tmp/insurance-claim-web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8766/healthz > /tmp/insurance-claim-health.json; then break; fi
+            sleep 1
+          done
+          grep -q '"status":"ok"' /tmp/insurance-claim-health.json
+          curl -fsS http://127.0.0.1:8766/api/sample > /tmp/insurance-claim-sample.json
+          grep -q '"synthetic":true' /tmp/insurance-claim-sample.json
+          curl -fsS -X POST http://127.0.0.1:8766/api/intake \
+            -H 'Content-Type: application/json' \
+            --data-binary @examples/insurance-claim-case.json > /tmp/insurance-claim-api.json
+          grep -q '"status":"facts_ready"' /tmp/insurance-claim-api.json
+          curl -fsS http://127.0.0.1:8766/api/model-status > /tmp/insurance-claim-model.json
+          grep -q '"configured":false' /tmp/insurance-claim-model.json
+          curl -fsS http://127.0.0.1:8766/ | grep -q '逐笔报销说明单'

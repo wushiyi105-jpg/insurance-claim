@@ -3,36 +3,445 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>医保核算</title>
+  <title>{{ title }} · 逐笔报销说明单</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-           background: #f5f7fb; color: #172033; }
-    main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
-    .card { background: #fff; border: 1px solid #dbe2ef; border-radius: 18px;
-            padding: 28px; box-shadow: 0 12px 32px rgba(24, 39, 75, .06); }
-    .tag { display: inline-block; background: #eef4ff; color: #2456b6; border-radius: 999px;
-           padding: 6px 12px; font-size: 13px; }
-    h1 { margin: 16px 0 8px; font-size: 32px; }
-    p { line-height: 1.75; color: #46536a; }
-    code { background: #f2f4f8; padding: 2px 6px; border-radius: 6px; }
-    .grid { display: grid; gap: 14px; margin-top: 24px; }
-    .item { border-top: 1px solid #e8edf5; padding-top: 14px; }
+    :root {
+      --ink: #16202c;
+      --muted: #5d6b7a;
+      --line: #dfe5ec;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --accent: #12588f;
+      --accent-soft: #e6eff7;
+      --warn: #b45309;
+      --warn-soft: #fdf3e3;
+      --bad: #b42318;
+      --bad-soft: #fdeceb;
+      --ok: #116b4b;
+      --ok-soft: #e8f5ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    header {
+      padding: 28px 32px 20px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0 0 6px; font-size: 24px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .tag {
+      display: inline-block;
+      margin-right: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+    }
+    main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    section h2 { margin: 0 0 4px; font-size: 17px; }
+    section .hint { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .step-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px; height: 22px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.ghost { background: #fff; color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; white-space: nowrap; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .status {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: inline-block;
+    }
+    .status.ok { background: var(--ok-soft); color: var(--ok); }
+    .status.warn { background: var(--warn-soft); color: var(--warn); }
+    .status.bad { background: var(--bad-soft); color: var(--bad); }
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+    .kv div { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .kv span { display: block; color: var(--muted); font-size: 12px; }
+    .kv strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .cards { display: grid; gap: 10px; margin-top: 12px; }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fcfdff;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 14px; }
+    .card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .card .mini { font-size: 12px; color: var(--muted); }
+    .gap-block { border-color: var(--bad); background: var(--bad-soft); }
+    .gap-advisory { border-color: var(--warn); background: var(--warn-soft); }
+    .banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      background: #fbfcfe;
+    }
+    .banner.bad { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+    .banner.ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none; }
+    footer { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 720px) {
+      header { padding: 20px; }
+      main { padding: 16px 12px 48px; }
+      section { padding: 16px; }
+      table { font-size: 12px; }
+    }
   </style>
 </head>
 <body>
+<header>
+  <h1>{{ title }} · 逐笔报销说明单</h1>
+  <p>
+    <span class="tag">{{ artifact }}</span>
+    <span class="tag">版本 {{ version }}</span>
+    {{ difference }}
+  </p>
+  <p style="margin-top:8px">模型职责：{{ model_task }}。金额、比例、起付线、封顶与缺口一律由程序算定，模型只写说明。</p>
+</header>
+
 <main>
-  <section class="card">
-    <span class="tag">A · 原创骨架，模型路径待实现</span>
-    <h1>医保核算</h1>
-    <p>纯核算器，输出可核对明细。</p>
-    <div class="grid">
-      <div class="item"><strong>核心模型任务</strong><p>识别目录或待遇条件的资料缺口，按核算明细生成待核实报销说明</p></div>
-      <div class="item"><strong>正式产物</strong><p>逐笔报销说明单</p></div>
-      <div class="item"><strong>当前接口</strong>
-        <p><code>POST /intake</code> 输入案例 JSON，返回 <code>model_pending</code> 草稿；
-        CLI 使用 <code>python -m insurance_claim intake</code>。</p></div>
+  <section id="step1">
+    <h2><span class="step-no">1</span>载入案件并核算</h2>
+    <p class="hint">载入合成样例，或粘贴自有案件 JSON。程序先算清逐笔归类、起付线、比例、封顶与资料缺口，这一步不调用模型。</p>
+    <div class="row">
+      <button id="btn-sample" class="ghost">载入合成样例</button>
+      <button id="btn-intake" disabled>开始核算</button>
+      <span id="intake-state" class="muted">等待载入</span>
+    </div>
+    <textarea id="case-input" spellcheck="false" placeholder="在此粘贴案件 JSON"></textarea>
+    <div id="facts" class="hidden">
+      <div class="kv" id="facts-kv"></div>
+      <div id="facts-verdict"></div>
+      <h3 style="font-size:14px;margin:18px 0 4px">逐笔归类</h3>
+      <table>
+        <thead><tr><th>编号</th><th>项目</th><th>分类</th><th>目录</th><th class="num">金额</th><th>分档</th><th class="num">计入基数</th></tr></thead>
+        <tbody id="items-body"></tbody>
+      </table>
+      <h3 style="font-size:14px;margin:18px 0 4px">个人负担拆分</h3>
+      <table>
+        <thead><tr><th>项目</th><th class="num">金额</th><th>说明</th></tr></thead>
+        <tbody id="breakdown-body"></tbody>
+      </table>
+      <h3 style="font-size:14px;margin:18px 0 4px">待遇条件核对</h3>
+      <table>
+        <thead><tr><th>编号</th><th>核对项</th><th>结果</th><th>说明</th></tr></thead>
+        <tbody id="checks-body"></tbody>
+      </table>
+      <h3 style="font-size:14px;margin:18px 0 4px">资料与目录缺口</h3>
+      <div class="cards" id="gaps-body"></div>
+    </div>
+  </section>
+
+  <section id="step2">
+    <h2><span class="step-no">2</span>模型生成说明并逐项校验</h2>
+    <p class="hint">只有运行时模型真实返回内容，才会产出正式说明；未配置、超时或输出不合规都会显式失败，不会用模板冒充。</p>
+    <div class="row">
+      <button id="btn-review" disabled>调用模型生成说明</button>
+      <span id="review-state" class="muted">等待核算完成</span>
+    </div>
+    <div id="model-status" class="banner"></div>
+    <div id="review-result" class="hidden">
+      <h3 style="font-size:14px;margin:16px 0 4px">结论说明</h3>
+      <p id="summary-text"></p>
+      <h3 style="font-size:14px;margin:16px 0 4px">逐笔白话</h3>
+      <div class="cards" id="item-notes"></div>
+      <h3 style="font-size:14px;margin:16px 0 4px">缺口影响与补件办法</h3>
+      <div class="cards" id="gap-notes"></div>
+      <h3 style="font-size:14px;margin:16px 0 4px">待办行动（可改写）</h3>
+      <p class="muted">改写只改文字；提交时服务端会重跑全部门禁，改动会留痕。</p>
+      <div class="cards" id="actions"></div>
+    </div>
+  </section>
+
+  <section id="step3">
+    <h2><span class="step-no">3</span>确认并导出</h2>
+    <p class="hint">确认时重算硬事实、核对输入、硬事实与模型输出三段摘要，保存为可回读的说明单。</p>
+    <div class="row">
+      <button id="btn-confirm" disabled>确认保存</button>
+      <span id="confirm-state" class="muted">等待模型说明通过校验</span>
+    </div>
+    <div id="confirm-result" class="hidden">
+      <div class="kv" id="confirm-kv"></div>
+      <div class="row" style="margin-top:14px">
+        <a id="link-json" class="muted" href="#">下载 JSON</a>
+        <a id="link-md" class="muted" href="#">下载 Markdown</a>
+      </div>
     </div>
   </section>
 </main>
+
+<footer>
+  合成样例不代表任何真实地区待遇标准；实际支付以经办机构核定为准。本页面无外部依赖，数据只在本地进程内处理。
+</footer>
+
+<script>
+  const state = { case: null, bundle: null, edits: {}, reviewId: null };
+
+  const el = (id) => document.getElementById(id);
+  const money = (value) => Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text = (value) => (value === null || value === undefined || value === '') ? '—' : String(value);
+
+  function setState(id, message, tone) {
+    const node = el(id);
+    node.textContent = message;
+    node.className = 'muted';
+    if (tone) {
+      node.className = 'status ' + tone;
+    }
+  }
+
+  async function postJson(url, body) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = data.detail || ('HTTP ' + response.status);
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+    }
+    return data;
+  }
+
+  function renderFacts(bundle) {
+    const facts = bundle.hard_facts;
+    const totals = facts.totals;
+    const settlement = facts.settlement;
+    el('facts-kv').innerHTML = [
+      ['费用合计', money(totals.gross_total)],
+      ['计入基数', money(totals.includable_base)],
+      ['可报金额', money(settlement.reimbursement)],
+      ['个人负担', money(settlement.patient_share)],
+      ['起付线本次扣除', money(settlement.deductible_this_claim)],
+      ['缺口数', facts.counts.gaps_total + '（阻断 ' + facts.counts.gaps_blocking + '）']
+    ].map(([label, value]) => '<div><span>' + label + '</span><strong>' + value + '</strong></div>').join('');
+
+    const verdict = el('facts-verdict');
+    const tone = facts.claim_status === '可提交' ? 'ok' : (facts.claim_status === '待补件' ? 'bad' : 'warn');
+    verdict.innerHTML = '<div class="banner ' + tone + '">核算结论：<strong>' + facts.claim_status + '</strong>　' +
+      '报销比例 ' + settlement.ratio_percent + '%　起付线 ' + money(facts.policy.deductible) +
+      ' 元　封顶剩余 ' + money(settlement.cap_remaining) + ' 元</div>';
+
+    el('items-body').innerHTML = facts.items.map((row) =>
+      '<tr><td>' + row.item_id + '</td><td>' + row.name + '</td><td>' + row.category + '</td>' +
+      '<td>' + row.catalog_status + '（' + text(row.catalog_code) + '）</td>' +
+      '<td class="num">' + money(row.amount) + '</td><td>' + row.band_label + '</td>' +
+      '<td class="num">' + money(row.includable_amount) + '</td></tr>'
+    ).join('');
+
+    el('breakdown-body').innerHTML = facts.breakdown.map((entry) =>
+      '<tr><td>' + entry.label + '</td><td class="num">' + money(entry.amount) + '</td><td>' + entry.note + '</td></tr>'
+    ).join('');
+
+    el('checks-body').innerHTML = facts.checks.map((check) =>
+      '<tr><td>' + check.check_id + '</td><td>' + check.label + '</td>' +
+      '<td><span class="status ' + (check.status === 'pass' ? 'ok' : 'bad') + '">' +
+      (check.status === 'pass' ? '通过' : '不通过') + '</span></td><td>' + check.detail + '</td></tr>'
+    ).join('');
+
+    el('gaps-body').innerHTML = facts.gaps.length
+      ? facts.gaps.map((gap) =>
+          '<div class="card ' + (gap.severity === 'blocking' ? 'gap-block' : 'gap-advisory') + '">' +
+          '<h3>' + gap.gap_id + ' · ' + gap.title + '　<span class="mini">' + gap.type_label +
+          ' / ' + (gap.severity === 'blocking' ? '阻断' : '提示') + '</span></h3>' +
+          '<p>' + gap.detail + '　影响金额 ' + money(gap.impact_amount) + ' 元</p></div>'
+        ).join('')
+      : '<div class="card"><p>本轮未发现缺口。</p></div>';
+
+    el('facts').classList.remove('hidden');
+    el('btn-review').disabled = false;
+    setState('review-state', '核算完成，可以调用模型', 'ok');
+  }
+
+  async function loadSample() {
+    setState('intake-state', '正在载入样例…');
+    const response = await fetch('/api/sample');
+    const data = await response.json();
+    state.case = data;
+    el('case-input').value = JSON.stringify(data, null, 2);
+    el('btn-intake').disabled = false;
+    setState('intake-state', '已载入 ' + data.case_id, 'ok');
+  }
+
+  async function runIntake() {
+    setState('intake-state', '正在核算…');
+    try {
+      const parsed = JSON.parse(el('case-input').value);
+      state.case = parsed;
+      const bundle = await postJson('/api/intake', parsed);
+      state.bundle = bundle;
+      state.edits = {};
+      el('review-result').classList.add('hidden');
+      el('confirm-result').classList.add('hidden');
+      el('btn-confirm').disabled = true;
+      renderFacts(bundle);
+      setState('intake-state', '核算完成：' + bundle.hard_fact_summary.claim_status, 'ok');
+    } catch (error) {
+      setState('intake-state', '核算失败：' + error.message, 'bad');
+    }
+  }
+
+  function renderModelStatus(status) {
+    const banner = el('model-status');
+    if (status.configured) {
+      banner.className = 'banner ok';
+      banner.textContent = '运行时模型已配置：' + status.model + '（' + status.host + '）';
+    } else {
+      banner.className = 'banner bad';
+      banner.textContent = '运行时模型未配置：' + (status.reason || '缺少环境变量') + '。生成说明会显式失败，不会伪造结果。';
+    }
+  }
+
+  async function runReview() {
+    if (!state.case) { return; }
+    setState('review-state', '正在调用模型…');
+    el('btn-review').disabled = true;
+    try {
+      const bundle = await postJson('/api/review', { case: state.case });
+      state.bundle = bundle;
+      state.edits = {};
+      renderReview(bundle);
+      setState('review-state', '模型输出已通过门禁', 'ok');
+    } catch (error) {
+      setState('review-state', '生成失败：' + error.message, 'bad');
+    } finally {
+      el('btn-review').disabled = false;
+    }
+  }
+
+  function renderReview(bundle) {
+    const review = bundle.review;
+    const facts = bundle.hard_facts;
+    const itemMap = Object.fromEntries(facts.items.map((row) => [row.item_id, row]));
+    const gapMap = Object.fromEntries(facts.gaps.map((gap) => [gap.gap_id, gap]));
+
+    el('summary-text').textContent = review.summary;
+    el('item-notes').innerHTML = review.item_notes.map((note) => {
+      const row = itemMap[note.item_id] || {};
+      return '<div class="card"><h3>' + note.item_id + ' ' + text(row.name) +
+        '　<span class="mini">' + row.band_label + ' / ' + money(row.amount) + ' 元</span></h3>' +
+        '<p>' + note.note + '</p></div>';
+    }).join('');
+    el('gap-notes').innerHTML = review.gap_notes.map((note) => {
+      const gap = gapMap[note.gap_id] || {};
+      return '<div class="card ' + (gap.severity === 'blocking' ? 'gap-block' : 'gap-advisory') + '">' +
+        '<h3>' + note.gap_id + ' ' + text(gap.title) + '</h3>' +
+        '<p>' + note.impact + '</p><p class="mini">补件：' + note.how_to_fix + '</p></div>';
+    }).join('');
+
+    el('actions').innerHTML = review.actions.map((action) =>
+      '<div class="card"><h3>' + action.priority + '. ' + action.action_id +
+      '　<span class="mini">' + action.owner + ' / 关联 ' + action.related_ids.join('、') + '</span></h3>' +
+      '<textarea data-action="' + action.action_id + '" rows="2">' + action.text + '</textarea></div>'
+    ).join('');
+    el('actions').querySelectorAll('textarea').forEach((node) => {
+      const id = node.getAttribute('data-action');
+      node.addEventListener('input', () => {
+        const original = bundle.review.actions.find((item) => item.action_id === id);
+        if (node.value.trim() === original.text) {
+          delete state.edits[id];
+        } else {
+          state.edits[id] = node.value.trim();
+        }
+      });
+    });
+
+    el('review-result').classList.remove('hidden');
+    el('btn-confirm').disabled = false;
+    setState('confirm-state', '模型说明已就绪，可改写行动后确认', 'ok');
+  }
+
+  async function runConfirm() {
+    if (!state.bundle) { return; }
+    setState('confirm-state', '正在确认…');
+    try {
+      const record = await postJson('/api/confirm', {
+        case: state.case,
+        bundle: state.bundle,
+        edits: state.edits
+      });
+      state.reviewId = record.review_id;
+      renderConfirm(record);
+      setState('confirm-state', '已保存：' + record.review_id, 'ok');
+    } catch (error) {
+      setState('confirm-state', '确认失败：' + error.message, 'bad');
+    }
+  }
+
+  function renderConfirm(record) {
+    el('confirm-kv').innerHTML = [
+      ['说明单编号', record.review_id],
+      ['是否改写', record.edited ? '是（' + record.edit_log.length + ' 条）' : '否'],
+      ['可报金额', money(record.hard_facts.settlement.reimbursement)],
+      ['个人负担', money(record.hard_facts.settlement.patient_share)],
+      ['模型输出摘要', record.model_output_sha256.slice(0, 12)],
+      ['确认版本摘要', record.final_output_sha256.slice(0, 12)]
+    ].map(([label, value]) => '<div><span>' + label + '</span><strong style="font-size:14px">' + value + '</strong></div>').join('');
+    el('link-json').href = '/export.json?review_id=' + encodeURIComponent(record.review_id);
+    el('link-md').href = '/export.md?review_id=' + encodeURIComponent(record.review_id);
+    el('confirm-result').classList.remove('hidden');
+  }
+
+  el('btn-sample').addEventListener('click', () => loadSample().catch((error) => setState('intake-state', '载入失败：' + error.message, 'bad')));
+  el('btn-intake').addEventListener('click', runIntake);
+  el('btn-review').addEventListener('click', runReview);
+  el('btn-confirm').addEventListener('click', runConfirm);
+  el('case-input').addEventListener('input', () => {
+    el('btn-intake').disabled = !el('case-input').value.trim();
+  });
+
+  fetch('/api/model-status').then((response) => response.json()).then(renderModelStatus)
+    .catch(() => { el('model-status').textContent = '模型状态不可用'; });
+</script>
 </body>
 </html>

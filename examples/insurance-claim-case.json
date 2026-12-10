@@ -1,39 +1,216 @@
 {
   "case_id": "insurance-claim-synthetic-001",
-  "title": "医保核算",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
-  "facts": {
-    "synthetic": true,
-    "scenario": "合成样例：医保核算；仅用于建仓与契约测试，不代表真实业务记录",
-    "record_id": "SYN-MED-001",
-    "diagnoses": [
-      {
-        "code": "I10",
-        "text": "合成诊断"
-      }
-    ],
-    "medications": [
-      {
-        "name": "合成药品A",
-        "dose": "5mg"
-      }
-    ],
-    "lab_results": [
-      {
-        "item": "合成指标",
-        "value": 7.2,
-        "unit": "mmol/L"
-      }
-    ]
+  "title": "合成三级医院住院费用核算",
+  "claim_date": "2026-11-25",
+  "synthetic": true,
+  "context": "合成样例，仅用于医保核算的契约测试与演示；比例、起付线、封顶与目录均为虚构，不代表任何真实地区待遇标准。",
+  "policy": {
+    "name": "合成职工医保待遇表",
+    "insurance_type": "职工医保",
+    "region": "合成市",
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "annual_cap": 300000.0,
+    "class_b_self_pay_ratio": 0.1,
+    "deductible_by_level": {
+      "一级": 400.0,
+      "二级": 800.0,
+      "三级": 1200.0
+    },
+    "ratio_by_level": {
+      "一级": 0.92,
+      "二级": 0.88,
+      "三级": 0.85
+    },
+    "designated": true
   },
-  "sources": [
+  "claim": {
+    "claim_id": "CLM-SYN-20261118-001",
+    "visit_type": "住院",
+    "hospital_level": "三级",
+    "hospital_name": "合成市第一人民医院（虚构）",
+    "service_date": "2026-11-18",
+    "invoice_total": 48360.0,
+    "ytd_reimbursed": 50000.0,
+    "ytd_deductible_paid": {
+      "二级": 800.0
+    }
+  },
+  "patient": {
+    "name_masked": "张*",
+    "insurance_no_masked": "SYN-3301****0001",
+    "insurance_type": "职工医保"
+  },
+  "items": [
     {
-      "name": "医保核算合成样例",
-      "version": "2026-12-10",
-      "note": "synthetic fixture"
+      "item_id": "I01",
+      "name": "床位费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A001",
+      "amount": 1800.0
+    },
+    {
+      "item_id": "I02",
+      "name": "CT 检查费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A002",
+      "amount": 2600.0
+    },
+    {
+      "item_id": "I03",
+      "name": "手术费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A003",
+      "amount": 9800.0
+    },
+    {
+      "item_id": "I04",
+      "name": "麻醉费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A004",
+      "amount": 2200.0
+    },
+    {
+      "item_id": "I05",
+      "name": "护理费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A005",
+      "amount": 900.0
+    },
+    {
+      "item_id": "I06",
+      "name": "抗菌药物",
+      "category": "乙类",
+      "catalog_status": "在目录",
+      "catalog_code": "B001",
+      "amount": 3600.0
+    },
+    {
+      "item_id": "I07",
+      "name": "医用耗材",
+      "category": "乙类",
+      "catalog_status": "在目录",
+      "catalog_code": "B002",
+      "amount": 5200.0
+    },
+    {
+      "item_id": "I08",
+      "name": "MRI 特殊检查",
+      "category": "乙类",
+      "catalog_status": "在目录",
+      "catalog_code": null,
+      "amount": 2400.0
+    },
+    {
+      "item_id": "I09",
+      "name": "进口耗材",
+      "category": "丙类",
+      "catalog_status": "在目录",
+      "catalog_code": "C001",
+      "amount": 8600.0
+    },
+    {
+      "item_id": "I10",
+      "name": "营养制剂",
+      "category": "丙类",
+      "catalog_status": "在目录",
+      "catalog_code": "C002",
+      "amount": 1200.0
+    },
+    {
+      "item_id": "I11",
+      "name": "新型诊疗项目",
+      "category": "乙类",
+      "catalog_status": "待确认",
+      "catalog_code": null,
+      "amount": 3260.0
+    },
+    {
+      "item_id": "I12",
+      "name": "特需服务费",
+      "category": "丙类",
+      "catalog_status": "不在目录",
+      "catalog_code": null,
+      "amount": 1800.0
+    },
+    {
+      "item_id": "I13",
+      "name": "药品费",
+      "category": "甲类",
+      "catalog_status": "在目录",
+      "catalog_code": "A006",
+      "amount": 3000.0
+    },
+    {
+      "item_id": "I14",
+      "name": "康复治疗费",
+      "category": "乙类",
+      "catalog_status": "在目录",
+      "catalog_code": "B003",
+      "amount": 2000.0
     }
   ],
-  "user_preferences": [
-    "待阶段 B 由用户输入补充"
+  "documents": [
+    {
+      "doc_id": "D01",
+      "name": "医疗费用发票原件",
+      "required": true,
+      "present": true
+    },
+    {
+      "doc_id": "D02",
+      "name": "住院费用明细清单",
+      "required": true,
+      "present": true
+    },
+    {
+      "doc_id": "D03",
+      "name": "出院记录",
+      "required": true,
+      "present": false
+    },
+    {
+      "doc_id": "D04",
+      "name": "诊断证明",
+      "required": true,
+      "present": true
+    },
+    {
+      "doc_id": "D05",
+      "name": "医保电子凭证",
+      "required": true,
+      "present": true
+    },
+    {
+      "doc_id": "D06",
+      "name": "转诊备案单",
+      "required": true,
+      "present": false
+    },
+    {
+      "doc_id": "D07",
+      "name": "特殊检查申请单",
+      "required": false,
+      "present": false
+    }
+  ],
+  "sources": [
+    {
+      "name": "合成职工医保待遇表",
+      "version": "2026.12-synthetic",
+      "effective_from": "2026-01-01",
+      "note": "synthetic fixture，比例与封顶均虚构"
+    },
+    {
+      "name": "合成医保目录对照表",
+      "version": "2026.12-synthetic",
+      "effective_from": "2026-01-01",
+      "note": "synthetic fixture，目录编码均虚构"
+    }
   ]
 }
