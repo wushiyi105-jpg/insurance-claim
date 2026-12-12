@@ -262,9 +262,9 @@ def test_web_confirm_rejects_bad_bundle(sample_case: dict[str, Any], isolated_db
 
 def test_web_index_contains_workbench() -> None:
     client = TestClient(web_app)
-    page = client.get("/")
+    page = client.get("/app")
     assert page.status_code == 200
-    assert "逐笔报销说明单" in page.text
+    assert "医保核算" in page.text
     assert "载入合成样例" in page.text
 
 
@@ -299,3 +299,4 @@ def test_synthetic_evidence(sample_case: dict[str, Any], synthetic_model, isolat
     )
     assert evidence["http_requests"] == 1
     assert evidence["model_output_sha256"] == sha256_value(review)
+

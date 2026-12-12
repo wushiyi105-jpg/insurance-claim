@@ -181,7 +181,7 @@ def api_review(payload: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
 def api_confirm(payload: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
     case = payload.get("case")
     bundle = payload.get("bundle") or payload
-    edits = payload.get("action_edits") or {}
+    edits = payload.get("action_edits") or payload.get("edits") or {}
     if not isinstance(case, dict) or not isinstance(bundle, dict):
         raise HTTPException(status_code=422, detail="case 与 bundle 必须是对象")
     try:
@@ -254,3 +254,4 @@ def export_md(review_id: str) -> PlainTextResponse:
         media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="claim-{review_id}.md"'},
     )
+
