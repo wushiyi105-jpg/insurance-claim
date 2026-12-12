@@ -265,7 +265,7 @@ def test_web_index_contains_workbench() -> None:
     page = client.get("/app")
     assert page.status_code == 200
     assert "医保核算" in page.text
-    assert "载入合成样例" in page.text
+    assert "载入合成案件" in page.text
 
 
 def test_synthetic_evidence(sample_case: dict[str, Any], synthetic_model, isolated_db) -> None:
