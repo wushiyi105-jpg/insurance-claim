@@ -1,0 +1,29 @@
+{% set active = active|default('') %}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · 医保核算</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/">医保核算 <span>insurance-claim</span></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/app" class="{{ 'on' if active == 'app' }}">工作台</a>
+      <a href="/records" class="{{ 'on' if active == 'records' }}">说明单库</a>
+      <a href="/assistant" class="{{ 'on' if active == 'assistant' }}">模型对照</a>
+      <a href="/settings/ai" class="{{ 'on' if active == 'settings' }}">AI 设置</a>
+      <a href="/help" class="{{ 'on' if active == 'help' }}">帮助</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">{% block body %}{% endblock %}</main>
+<footer class="foot wrap">
+  <p>只按给定待遇表与目录状态做核算、缺口识别与资料准备说明，不承诺报销结果，不构成医疗建议。</p>
+  <p><span>v{{ version }}</span> · 合成样例比例与目录均为虚构。</p>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

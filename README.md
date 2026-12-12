@@ -58,7 +58,7 @@ uvicorn insurance_claim.iface.web:app --reload
 
 未配置模型时 `review` 退出码 3，模型输出不合规退出码 4，输入或改写非法退出码 2，找不到说明单退出码 5。
 
-Web：`/` 三步工作台（载入核算 → 生成说明并改写 → 确认导出），`/api/sample`、`/api/model-status`、`POST /api/intake`、`POST /api/review`、`POST /api/confirm`、`GET /api/reviews/{id}`、`/export.json`、`/export.md`、`/healthz`。
+Web：`/` 落地、`/app` 工作台、`/records` 说明单库、`/records/{id}` 详情、`/assistant` 模型对照、`/settings/ai` BYOK、`/help` 帮助；`/api/sample`、`/api/model-status`、`POST /api/intake`、`POST /api/agent`、`POST /api/review`、`POST /api/confirm`、`GET /api/reviews/{id}`、`/export.json`、`/export.md`、`/healthz`。
 
 ## 输入
 
@@ -70,7 +70,7 @@ Web：`/` 三步工作台（载入核算 → 生成说明并改写 → 确认导
 insurance_claim/
   domain/       analysis（核算与缺口）/ model（模型与门禁）/ engine（闭环）/ render / store
   iface/        Typer CLI / FastAPI Web
-  templates/    三步工作台
+  templates/    7 页界面
 examples/       合成输入
 docs/           商用标准、AI 能力边界、构建状态
 tests/          契约、门禁、全链路

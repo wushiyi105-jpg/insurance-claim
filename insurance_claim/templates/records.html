@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head"><div><p class="eyebrow">说明单库</p><h1>已确认的逐笔报销说明</h1><p class="muted">共 {{ records|length }} 份。</p></div><a class="btn primary" href="/app">新建</a></section>
+{% if records %}
+<section class="panel"><table class="stack">
+<thead><tr><th>说明单</th><th>案号</th><th>申报日期</th><th>状态</th><th>行动数</th><th></th></tr></thead>
+<tbody>{% for row in records %}<tr>
+<td data-label="说明单">{{ row.title }}</td><td data-label="案号">{{ row.case_id }}</td>
+<td data-label="申报日期">{{ row.claim_date }}</td><td data-label="状态">{{ row.claim_status }}</td>
+<td data-label="行动数">{{ row.actions }}</td>
+<td data-label="操作"><a class="btn small" href="/records/{{ row.review_id }}">查看</a></td></tr>{% endfor %}
+</tbody></table></section>
+{% else %}<section class="panel empty"><h2>还没有正式说明单</h2><p>先在<a href="/app">工作台</a>运行模型并确认。</p></section>{% endif %}
+{% endblock %}

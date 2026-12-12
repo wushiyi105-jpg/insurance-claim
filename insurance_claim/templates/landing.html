@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <p class="eyebrow">医保核算与资料缺口</p>
+  <h1>先算清哪笔计入、差哪些材料，再写逐笔报销说明</h1>
+  <p class="lead">规则层按待遇表、目录类别与目录状态逐笔核算：甲类全额计入、乙类先自付后计入、丙类全自费、待确认暂不计入；
+  再算起付线、比例、封顶与自付，识别资料缺失、目录待确认、编码缺失、金额不勾稽与定点资格五类缺口。
+  运行时模型必须先查项目、缺口、待遇与证据，再写白话说明和可执行的材料-action 清单；
+  经金额、分档、缺口覆盖、行动归属与数字门禁后确认保存。旧 <code>/api/review</code> 仍保留。</p>
+  <div class="actions"><a class="btn primary" href="/app">打开工作台</a><a class="btn" href="/assistant">看模型对照</a></div>
+</section>
+<section class="grid four">
+  <article class="card"><h2>判断</h2><p>只解释程序已定的分档与缺口，金额不得改写。</p></article>
+  <article class="card"><h2>解释</h2><p>每笔为什么全额、先自付或全自费，缺件会卡在哪一步。</p></article>
+  <article class="card"><h2>生成</h2><p>按本人/医院/经办机构分派行动，阻断缺口必须被覆盖。</p></article>
+  <article class="card"><h2>规划</h2><p>tool-or-final，最多 5 步，final 前必须查过证据。</p></article>
+</section>
+<section class="panel">
+  <h2>落位表</h2>
+  <table class="stack">
+    <thead><tr><th>环节</th><th>谁做</th><th>产物</th></tr></thead>
+    <tbody>
+      <tr><td data-label="环节">核算</td><td data-label="谁做">规则层</td><td data-label="产物">分档、金额、起付线、比例、封顶、缺口</td></tr>
+      <tr><td data-label="环节">查证据</td><td data-label="谁做">运行时模型调只读工具</td><td data-label="产物">带 SHA 的观测</td></tr>
+      <tr><td data-label="环节">写说明</td><td data-label="谁做">运行时模型</td><td data-label="产物">逐笔说明 + 缺口说明 + 行动清单</td></tr>
+      <tr><td data-label="环节">确认保存</td><td data-label="谁做">用户</td><td data-label="产物">可改写行动 + JSON/Markdown</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

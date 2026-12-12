@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head">
+  <div><p class="eyebrow">工作台</p><h1>医保核算</h1><p class="muted">载入合成案件，看逐笔分档与缺口，再让模型先查后写。</p></div>
+  <a class="btn" href="/records">已确认 {{ record_count }} 份</a>
+</section>
+<section class="grid kpi">
+  <article class="card"><p class="k">项目 / 自费</p><p class="v" id="kpi-items">—</p></article>
+  <article class="card"><p class="k">资料 / 缺失</p><p class="v" id="kpi-docs">—</p></article>
+  <article class="card"><p class="k">缺口 / 阻断</p><p class="v" id="kpi-gaps">—</p></article>
+  <article class="card"><p class="k">模型状态</p><p class="v" id="kpi-model">—</p></article>
+</section>
+<section class="panel">
+  <div class="row"><h2>案件输入</h2><div class="actions">
+    <button class="btn" id="load-sample" type="button">载入样例</button>
+    <button class="btn primary" id="run-agent" type="button">运行模型（先查后写）</button>
+  </div></div>
+  <label class="field">案件 JSON<textarea id="case-json" rows="12" spellcheck="false"></textarea></label>
+  <div id="status" class="status" role="status">等待载入。</div>
+</section>
+<section class="panel"><h2>核算概况</h2><table class="stack" id="facts"><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody></tbody></table></section>
+<section class="panel"><h2>逐笔与缺口</h2><table class="stack" id="candidates"><thead><tr><th>候选</th><th>分档</th><th>金额</th><th>重点</th></tr></thead><tbody></tbody></table></section>
+<section class="panel" id="bundle-panel" hidden>
+  <h2>说明单草稿</h2><div id="plan-box"></div><pre id="bundle-json" class="code"></pre>
+  <div class="actions"><button class="btn primary" id="confirm" type="button">确认并保存</button>
+  <a class="btn" id="download-json" href="#" hidden>下载 JSON</a><a class="btn" id="download-md" href="#" hidden>下载 Markdown</a></div>
+</section>
+{% endblock %}

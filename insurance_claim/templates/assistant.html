@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head"><div><p class="eyebrow">模型对照</p><h1>规则核算 vs 模型说明</h1></div><a class="btn" href="/settings/ai">配置模型</a></section>
+<section class="panel"><label class="field">案件 JSON<textarea id="case-json" rows="10" spellcheck="false"></textarea></label>
+<div class="actions"><button class="btn" id="load-sample" type="button">载入样例</button><button class="btn primary" id="run-agent" type="button">让模型先查后写</button></div>
+<div id="status" class="status" role="status">等待运行。</div></section>
+<section class="grid two"><article class="panel"><h2>规则核算</h2><pre id="facts-json" class="code"></pre></article>
+<article class="panel"><h2>规划轨迹</h2><div id="plan-box" class="trace-box"><p class="muted">尚未运行。</p></div>
+<h2>模型结论</h2><div id="memo-box" class="trace-box"><p class="muted">尚未运行。</p></div></article></section>
+{% endblock %}

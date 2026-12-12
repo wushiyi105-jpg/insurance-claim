@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head"><div><p class="eyebrow">AI 设置 · BYOK</p><h1>运行时模型由你配置</h1>
+<p class="muted">Key 只在本机 SQLite 加密保存，页面只显示尾四位。</p></div></section>
+<section class="panel"><h2>当前配置</h2><table class="stack"><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td data-label="项">Base URL</td><td data-label="值">{{ view.base_url or '未设置' }}</td></tr>
+<tr><td data-label="项">模型</td><td data-label="值">{{ view.model or '未设置' }}</td></tr>
+<tr><td data-label="项">Key</td><td data-label="值">{{ view.key_masked or '未设置' }}</td></tr>
+<tr><td data-label="项">来源</td><td data-label="值">{{ '本机设置' if view.source == 'database' else '环境变量' }}</td></tr>
+<tr><td data-label="项">更新时间</td><td data-label="值">{{ view.updated_at or '—' }}</td></tr></tbody></table></section>
+<section class="panel"><h2>保存</h2><form id="settings-form">
+<label class="field">Base URL<input id="base-url" name="base_url" value="{{ view.base_url }}" placeholder="https://api.example.com/v1" required></label>
+<label class="field">模型<input id="model" name="model" value="{{ view.model }}" placeholder="model-name" required></label>
+<label class="field">API Key（留空不改）<input id="api-key" name="api_key" type="password" placeholder="sk-..."></label>
+<div class="actions"><button class="btn primary" type="submit">保存</button><button class="btn" id="probe" type="button">探测连通性</button><button class="btn danger" id="clear" type="button">清除 Key</button></div></form>
+<div id="status" class="status" role="status"></div></section>
+<script src="/static/settings.js" defer></script>
+{% endblock %}

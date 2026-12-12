@@ -18,6 +18,7 @@ from insurance_claim.domain.engine import (
     load_case,
     make_review_bundle,
     review_case,
+    run_agent_review,
 )
 from insurance_claim.domain.model import (
     ModelCallError,
@@ -25,6 +26,7 @@ from insurance_claim.domain.model import (
     ModelOutputError,
     model_status,
 )
+from insurance_claim.domain.plan import PlanError
 from insurance_claim.domain.store import ReviewStore
 
 app = typer.Typer(help="医保核算：逐笔算清可报金额与资料缺口，输出可核对说明单")
@@ -102,6 +104,35 @@ def review(
     console.print(
         f"状态={bundle['status']} 模型={bundle['model_run']['model']} "
         f"行动={len(bundle['review']['actions'])} 已改写={bundle['edited']}"
+    )
+
+
+@app.command()
+def agent(
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
+) -> None:
+    """运行时模型先查只读工具，再写逐笔报销说明草稿。"""
+    try:
+        case = load_case(input_path)
+        bundle = run_agent_review(case)
+    except CaseValidationError as exc:
+        console.print(f"[red]输入无效：{exc}[/red]")
+        raise typer.Exit(EXIT_INPUT) from exc
+    except ModelConfigError as exc:
+        console.print(f"[red]未配置模型，未产出说明：{exc}[/red]")
+        raise typer.Exit(EXIT_MODEL) from exc
+    except ModelCallError as exc:
+        console.print(f"[red]模型调用失败：{exc}[/red]")
+        raise typer.Exit(EXIT_OUTPUT) from exc
+    except (PlanError, ModelOutputError) as exc:
+        console.print(f"[red]规划或输出门禁失败：{exc}[/red]")
+        raise typer.Exit(EXIT_OUTPUT) from exc
+    _write(out, bundle)
+    summary = bundle["plan"]["summary"]
+    console.print(
+        f"[green]已写出说明单草稿：{out}[/green] 步数 {summary['step_count']}，"
+        f"工具调用 {summary['tool_calls']}"
     )
 
 

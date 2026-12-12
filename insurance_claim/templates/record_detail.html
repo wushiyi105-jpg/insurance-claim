@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head"><div><p class="eyebrow">说明单详情</p><h1>{{ record.title }}</h1>
+<p class="muted">案号 {{ record.case_id }} · 申报 {{ record.claim_date }} · 合成 {{ '是' if record.hard_facts.synthetic else '否' }}</p></div>
+<div class="actions"><a class="btn" href="/export.json?review_id={{ record.review_id }}">JSON</a><a class="btn" href="/export.md?review_id={{ record.review_id }}">Markdown</a></div></section>
+<section class="grid kpi">
+<article class="card"><p class="k">申报总额</p><p class="v small">{{ '%.2f'|format(record.hard_facts.totals.invoice_total) }}</p></article>
+<article class="card"><p class="k">计入基数</p><p class="v small">{{ '%.2f'|format(record.hard_facts.totals.includable_base) }}</p></article>
+<article class="card"><p class="k">预计报销</p><p class="v small">{{ '%.2f'|format(record.hard_facts.settlement.reimbursement) }}</p></article>
+<article class="card"><p class="k">个人负担</p><p class="v small">{{ '%.2f'|format(record.hard_facts.settlement.patient_share) }}</p></article>
+</section>
+<section class="panel"><h2>结论</h2><p class="lead">{{ record.review.summary }}</p>
+<p class="muted">状态：{{ record.hard_facts.claim_status }} · 模型：{{ record.model_run.model }}</p></section>
+<section class="panel"><h2>逐笔说明</h2><div class="risk-list">
+{% for note in record.review.item_notes %}<article class="risk">
+<p class="tag">{{ note.item_id }} · {{ record.band_labels.get(note.band, note.band) }}</p>
+<h3>{{ record.item_names.get(note.item_id, note.item_id) }}</h3><p>{{ note.note }}</p></article>{% endfor %}
+</div></section>
+<section class="panel"><h2>缺口说明</h2><div class="risk-list">
+{% for note in record.review.gap_notes %}<article class="risk">
+<p class="tag">{{ note.gap_id }} · {{ record.gap_titles.get(note.gap_id, '缺口') }}</p>
+<p><strong>影响：</strong>{{ note.impact }}</p><p><strong>怎么补：</strong>{{ note.how_to_fix }}</p></article>{% endfor %}
+</div></section>
+<section class="panel"><h2>行动清单</h2><table class="stack">
+<thead><tr><th>顺序</th><th>行动</th><th>责任方</th><th>关联</th></tr></thead>
+<tbody>{% for action in record.review.actions %}<tr><td data-label="顺序">{{ action.priority }}</td>
+<td data-label="行动">{{ action.text }}</td><td data-label="责任方">{{ action.owner }}</td>
+<td data-label="关联">{{ action.related_ids|join('、') }}</td></tr>{% endfor %}</tbody></table></section>
+{% if record.plan %}<section class="panel"><h2>规划轨迹与解释</h2>
+<p class="muted">工具 v{{ record.plan.summary.tool_version }} · {{ record.plan.summary.step_count }} 步 · 成功调用 {{ record.plan.summary.tool_calls }} 次</p>
+<ol class="trace">{% for step in record.plan.trace %}<li><p><strong>{{ step.action }}</strong>{% if step.tool %} · <code>{{ step.tool }}</code>{% endif %} · {{ '成功' if step.ok else '失败' }}</p>
+<p class="muted">{{ step.reason }}</p>{% if step.observation_sha256 %}<p class="refs">观测 SHA：{{ step.observation_sha256[:12] }}…</p>{% endif %}</li>{% endfor %}</ol>
+<pre class="code">{{ record.explanation }}</pre></section>{% endif %}
+<section class="panel"><h2>门禁与边界</h2>
+<p class="muted">输入 SHA：<code title="{{ record.input_sha256 }}">{{ record.input_sha256[:12] }}…</code></p>
+<p class="muted">硬事实 SHA：<code title="{{ record.hard_facts_sha256 }}">{{ record.hard_facts_sha256[:12] }}…</code></p>
+<p class="muted">模型输出 SHA：<code title="{{ record.model_output_sha256 }}">{{ record.model_output_sha256[:12] }}…</code></p>
+<p>只按给定待遇表、目录与资料清单做核算和说明，不承诺报销到账，不构成医疗建议。</p></section>
+{% endblock %}

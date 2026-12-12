@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+
+- 只读工具 7 个，观测 SHA；tool-or-final 规划最多 5 步，确认时重跑规划并重放工具。
+- `run_agent_review` 四能力落位，返回 stage=agent、plan、capabilities、explanation。
+- BYOK 设置（`INSURANCE_CLAIM_DB`、Key 尾四位、探测/清除）、7 页 UI、CLI `agent`。
+- 新增 `/api/agent`、`/api/stats`、settings 端点；旧 `/api/review` 与 index 兼容。
+- 版本 0.4.0，测试新增 agent 路径 4 例。
+
+
 ## 0.2.0 - 2026-12-10
 
 - 程序侧：目录归类（甲/乙/丙/不在目录/待确认）、乙类先行自付、按级别起付线与年内已付抵扣、报销比例、年度封顶、个人负担六项拆分并强制闭合。

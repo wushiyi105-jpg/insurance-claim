@@ -132,10 +132,18 @@ def build_model_run(review: dict[str, Any]) -> dict[str, Any]:
 class SyntheticModel:
     """本地合成 OpenAI 兼容端点，只回放预置内容，不访问外网。"""
 
-    def __init__(self, content: str, *, status: int = 200, envelope: bool = True) -> None:
+    def __init__(
+        self,
+        content: str,
+        *,
+        status: int = 200,
+        envelope: bool = True,
+        queue: list[dict[str, Any]] | None = None,
+    ) -> None:
         self.content = content
         self.status = status
         self.envelope = envelope
+        self.queue: list[dict[str, Any]] = list(queue or [])
         self.requests: list[dict[str, Any]] = []
         outer = self
 
@@ -152,7 +160,18 @@ class SyntheticModel:
                     self.end_headers()
                     self.wfile.write(b"{}")
                     return
-                if outer.envelope:
+                if outer.queue:
+                    body = {
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": json.dumps(outer.queue.pop(0), ensure_ascii=False),
+                                }
+                            }
+                        ]
+                    }
+                elif outer.envelope:
                     body = {
                         "choices": [{"message": {"role": "assistant", "content": outer.content}}]
                     }
@@ -189,8 +208,16 @@ class SyntheticModel:
 def synthetic_model(monkeypatch):
     servers: list[SyntheticModel] = []
 
-    def _start(content: str, *, status: int = 200, envelope: bool = True) -> SyntheticModel:
-        server = SyntheticModel(content, status=status, envelope=envelope).__enter__()
+    def _start(
+        content: str,
+        *,
+        status: int = 200,
+        envelope: bool = True,
+        queue: list[dict[str, Any]] | None = None,
+    ) -> SyntheticModel:
+        server = SyntheticModel(
+            content, status=status, envelope=envelope, queue=queue
+        ).__enter__()
         servers.append(server)
         monkeypatch.setenv("LLM_BASE_URL", server.base_url)
         monkeypatch.setenv("LLM_MODEL", "synthetic-insurance")

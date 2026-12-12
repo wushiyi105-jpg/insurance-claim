@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head"><div><p class="eyebrow">帮助</p><h1>怎么用这份说明单</h1></div></section>
+<section class="panel"><h2>四步</h2><ol class="steps">
+<li><strong>载入案件</strong>：用样例或粘贴已去标识、已授权的费用与目录数据。</li>
+<li><strong>看核算</strong>：每笔分档、起付线、比例、封顶、自付与五类缺口由规则层算。</li>
+<li><strong>运行模型</strong>：模型逐轮只做一个决定——查一个只读工具或 final；最多 5 步，final 前必须查过。</li>
+<li><strong>确认保存</strong>：核对分档、金额与阻断缺口后确认；行动文本可按自己的说法改，但仍要过金额、归属、覆盖与措辞门禁。</li>
+</ol></section>
+<section class="panel"><h2>门禁</h2><ul>
+<li>item_notes 必须覆盖全部项目，分档等于程序基线。</li>
+<li>gap_notes 必须覆盖全部缺口；阻断缺口必须被至少一条行动引用。</li>
+<li>行动 3-6 条、责任方限本人/医院/经办机构、优先级连续、数字逐字回溯。</li>
+<li>禁止承诺“一定能报”“报销到账”，禁止医疗建议与恐吓词。</li>
+<li>确认时重算核算、重跑规划校验、重放工具观测并核对三段 SHA。</li>
+</ul></section>
+<section class="panel"><h2>边界</h2><p>只按给定待遇表与目录状态核算，比例、起付线、封顶均为样例虚构值，不代表任何真实地区政策；不承诺报销结果，不替代经办机构核定。</p></section>
+{% endblock %}
