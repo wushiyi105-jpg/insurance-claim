@@ -26,4 +26,4 @@ uvicorn insurance_claim.iface.web:app --reload
 
 ## Author
 
-Anastasia Wells · GitHub @wuAnastasia Wells105-jpg · VictoriaParrett@outlook.com
+Anastasia Wells · GitHub @wushiyi105-jpg · VictoriaParrett@outlook.com

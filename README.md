@@ -86,4 +86,4 @@ tests/          契约、门禁、全链路
 
 ## 作者
 
-Anastasia Wells · GitHub @wuAnastasia Wells105-jpg · VictoriaParrett@outlook.com
+Anastasia Wells · GitHub @wushiyi105-jpg · VictoriaParrett@outlook.com
