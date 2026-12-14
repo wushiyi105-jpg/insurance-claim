@@ -184,10 +184,6 @@ def test_remote_evidence(
         json={"base_url": live_b.base_url, "model": "synthetic-b", "api_key": "synthetic-key-b"},
     )
     review_live_b = client.post("/api/review", json={"case": sample_case})
-    clear = client.post("/api/settings/clear")
-    review_clear = client.post("/api/review", json={"case": sample_case})
-    monkeypatch.setenv("LLM_API_KEY", "env-key")
-    review_env = client.post("/api/review", json={"case": sample_case})
     assert save_a.status_code == 200
     assert review_live_a.status_code == 200
     assert review_live_a.json()["model_run"]["model"] == "synthetic-a"
@@ -197,12 +193,18 @@ def test_remote_evidence(
     assert review_live_b.json()["model_run"]["model"] == "synthetic-b"
     assert live_b.authorization[-1] == "Bearer synthetic-key-b"
     assert len(live_a.requests) == 1
+    auth_a = live_a.authorization[-1]
+    auth_b = live_b.authorization[-1]
+    clear = client.post("/api/settings/clear")
+    review_clear = client.post("/api/review", json={"case": sample_case})
     assert clear.status_code == 200
     assert review_clear.status_code == 503
     assert len(live_a.requests) == 1
     assert len(live_b.requests) == 1
+    monkeypatch.setenv("LLM_API_KEY", "env-key")
+    review_env = client.post("/api/review", json={"case": sample_case})
     assert review_env.status_code == 200
-    assert live_a.authorization[-1] == "Bearer env-key"
+    assert live_b.authorization[-1] == "Bearer env-key"
     _write_json(
         root,
         "live-byok-http.json",
@@ -213,14 +215,14 @@ def test_remote_evidence(
                     "phase": "review-a",
                     "status": review_live_a.status_code,
                     "model": review_live_a.json()["model_run"]["model"],
-                    "authorization": live_a.authorization[-1],
+                    "authorization": auth_a,
                 },
                 {"phase": "save-b", "status": save_b.status_code, "view": save_b.json()},
                 {
                     "phase": "review-b",
                     "status": review_live_b.status_code,
                     "model": review_live_b.json()["model_run"]["model"],
-                    "authorization": live_b.authorization[-1],
+                    "authorization": auth_b,
                 },
                 {"phase": "clear", "status": clear.status_code, "view": clear.json()},
                 {
@@ -231,7 +233,7 @@ def test_remote_evidence(
                 {
                     "phase": "review-with-env-key",
                     "status": review_env.status_code,
-                    "authorization": live_a.authorization[-1],
+                    "authorization": live_b.authorization[-1],
                 },
             ],
             "live_a_requests": len(live_a.requests),
