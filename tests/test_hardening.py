@@ -22,6 +22,7 @@ from insurance_claim.domain.engine import (
     review_case,
     run_agent_review,
 )
+from insurance_claim.domain.model import ModelConfigError
 from insurance_claim.domain.plan import PlanError
 from tests.conftest import build_model_run, build_review
 
@@ -114,10 +115,10 @@ def test_live_config_env_overrides_saved_and_clear(isolated_db, monkeypatch) -> 
     assert "LLM_MODEL" in view["env_fields"]
     monkeypatch.delenv("LLM_MODEL")
     clear_key()
-    config = effective_config()
-    assert config["model"] == "app-model"
-    assert config["api_key"] == ""
+    with pytest.raises(ModelConfigError, match="LLM_API_KEY"):
+        effective_config()
     assert settings_view()["has_key"] is False
+    assert settings_view()["saved_model"] == "app-model"
 
 
 def test_agent_edit_replays_original_and_logs(sample_case, synthetic_model, isolated_db) -> None:

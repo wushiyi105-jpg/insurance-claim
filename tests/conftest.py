@@ -145,12 +145,14 @@ class SyntheticModel:
         self.envelope = envelope
         self.queue: list[dict[str, Any]] = list(queue or [])
         self.requests: list[dict[str, Any]] = []
+        self.authorization: list[str] = []
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:  # noqa: N802
                 length = int(self.headers.get("Content-Length", "0"))
                 raw = self.rfile.read(length) if length else b"{}"
+                outer.authorization.append(self.headers.get("Authorization", ""))
                 try:
                     outer.requests.append(json.loads(raw.decode("utf-8")))
                 except json.JSONDecodeError:

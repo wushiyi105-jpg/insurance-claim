@@ -335,13 +335,13 @@ def run_model(draft: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     }
     payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
     url = config["base_url"] + ENDPOINT_PATH
+    headers = {"Content-Type": "application/json"}
+    if config["api_key"]:
+        headers["Authorization"] = f"Bearer {config['api_key']}"
     request = urllib.request.Request(
         url,
         data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {config['api_key']}",
-        },
+        headers=headers,
         method="POST",
     )
     started = time.monotonic()

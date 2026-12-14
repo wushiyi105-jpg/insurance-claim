@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
 from insurance_claim.domain.analysis import build_draft, sha256_value
 from insurance_claim.domain.engine import (
@@ -20,6 +21,7 @@ from insurance_claim.domain.engine import (
 )
 from insurance_claim.domain.model import validate_model_output
 from insurance_claim.domain.store import ReviewStore
+from insurance_claim.iface.web import app as web_app
 from tests.conftest import build_review
 
 
@@ -95,7 +97,9 @@ def _manifest(root: Path) -> dict[str, Any]:
     }
 
 
-def test_remote_evidence(sample_case: dict[str, Any], synthetic_model, isolated_db) -> None:
+def test_remote_evidence(
+    sample_case: dict[str, Any], synthetic_model, isolated_db, monkeypatch
+) -> None:
     target = os.getenv("INSURANCE_CLAIM_EVIDENCE_DIR")
     if not target:
         pytest.skip("未设置远端证据输出目录")
@@ -163,6 +167,76 @@ def test_remote_evidence(sample_case: dict[str, Any], synthetic_model, isolated_
     assert any(
         not step["ok"] and step["error"].startswith("ToolArgumentError:")
         for step in recovery_record["plan"]["trace"]
+    )
+
+    live_a = synthetic_model(json.dumps(review_a, ensure_ascii=False))
+    live_b = synthetic_model(json.dumps(review_b, ensure_ascii=False))
+    for key in ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "LLM_TIMEOUT"):
+        monkeypatch.delenv(key, raising=False)
+    client = TestClient(web_app)
+    save_a = client.post(
+        "/api/settings",
+        json={"base_url": live_a.base_url, "model": "synthetic-a", "api_key": "synthetic-key-a"},
+    )
+    review_live_a = client.post("/api/review", json={"case": sample_case})
+    save_b = client.post(
+        "/api/settings",
+        json={"base_url": live_b.base_url, "model": "synthetic-b", "api_key": "synthetic-key-b"},
+    )
+    review_live_b = client.post("/api/review", json={"case": sample_case})
+    clear = client.post("/api/settings/clear")
+    review_clear = client.post("/api/review", json={"case": sample_case})
+    monkeypatch.setenv("LLM_API_KEY", "env-key")
+    review_env = client.post("/api/review", json={"case": sample_case})
+    assert save_a.status_code == 200
+    assert review_live_a.status_code == 200
+    assert review_live_a.json()["model_run"]["model"] == "synthetic-a"
+    assert live_a.authorization[-1] == "Bearer synthetic-key-a"
+    assert save_b.status_code == 200
+    assert review_live_b.status_code == 200
+    assert review_live_b.json()["model_run"]["model"] == "synthetic-b"
+    assert live_b.authorization[-1] == "Bearer synthetic-key-b"
+    assert len(live_a.requests) == 1
+    assert clear.status_code == 200
+    assert review_clear.status_code == 503
+    assert len(live_a.requests) == 1
+    assert len(live_b.requests) == 1
+    assert review_env.status_code == 200
+    assert live_a.authorization[-1] == "Bearer env-key"
+    _write_json(
+        root,
+        "live-byok-http.json",
+        {
+            "phases": [
+                {"phase": "save-a", "status": save_a.status_code, "view": save_a.json()},
+                {
+                    "phase": "review-a",
+                    "status": review_live_a.status_code,
+                    "model": review_live_a.json()["model_run"]["model"],
+                    "authorization": live_a.authorization[-1],
+                },
+                {"phase": "save-b", "status": save_b.status_code, "view": save_b.json()},
+                {
+                    "phase": "review-b",
+                    "status": review_live_b.status_code,
+                    "model": review_live_b.json()["model_run"]["model"],
+                    "authorization": live_b.authorization[-1],
+                },
+                {"phase": "clear", "status": clear.status_code, "view": clear.json()},
+                {
+                    "phase": "review-after-clear",
+                    "status": review_clear.status_code,
+                    "detail": review_clear.json().get("detail"),
+                },
+                {
+                    "phase": "review-with-env-key",
+                    "status": review_env.status_code,
+                    "authorization": live_a.authorization[-1],
+                },
+            ],
+            "live_a_requests": len(live_a.requests),
+            "live_b_requests": len(live_b.requests),
+        },
     )
 
     manifest = _manifest(root)

@@ -182,8 +182,8 @@ def _source_label(sources: dict[str, str]) -> str:
 def effective_config() -> dict[str, Any]:
     resolved = _resolved()
     base_url = resolved["base_url"].rstrip("/")
-    if not base_url or not resolved["model"]:
-        raise ModelConfigError("未配置运行时模型：LLM_BASE_URL 与 LLM_MODEL 必填")
+    if not base_url or not resolved["model"] or not resolved["key"]:
+        raise ModelConfigError("未配置运行时模型：LLM_BASE_URL、LLM_MODEL 与 LLM_API_KEY 必填")
     if not base_url.startswith(("http://", "https://")):
         raise ModelConfigError("LLM_BASE_URL 必须以 http:// 或 https:// 开头")
     try:
