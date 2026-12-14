@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -78,6 +79,32 @@ def _plan(review: dict[str, Any], *, include_failure: bool = False) -> list[dict
     return steps
 
 
+def _file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _manifest_mismatches(root: Path, entries: list[dict[str, Any]]) -> dict[str, Any]:
+    details = []
+    for entry in entries:
+        path = root / entry["name"]
+        if not path.is_file():
+            details.append({"name": entry["name"], "reason": "missing"})
+            continue
+        actual_bytes = path.stat().st_size
+        actual_sha256 = _file_sha256(path)
+        if entry["bytes"] != actual_bytes or entry["sha256"] != actual_sha256:
+            details.append(
+                {
+                    "name": entry["name"],
+                    "expected_bytes": entry["bytes"],
+                    "actual_bytes": actual_bytes,
+                    "expected_sha256": entry["sha256"],
+                    "actual_sha256": actual_sha256,
+                }
+            )
+    return {"count": len(details), "details": details}
+
+
 def _manifest(root: Path) -> dict[str, Any]:
     entries = []
     for path in sorted(root.glob("*")):
@@ -87,14 +114,33 @@ def _manifest(root: Path) -> dict[str, Any]:
             {
                 "name": path.name,
                 "bytes": path.stat().st_size,
-                "sha256": sha256_value(path.read_text(encoding="utf-8")),
+                "sha256": _file_sha256(path),
             }
         )
+    checked = _manifest_mismatches(root, entries)
     return {
         "files": entries,
-        "mismatches": 0,
+        "mismatches": checked["count"],
+        "mismatch_details": checked["details"],
         "sha256": sha256_value(entries),
     }
+
+
+def test_manifest_hashes_original_bytes_and_detects_byte_change(tmp_path: Path) -> None:
+    path = tmp_path / "agent-bundle.json"
+    path.write_bytes(b'{"a":1}\n')
+    manifest = _manifest(tmp_path)
+    assert manifest["files"][0]["sha256"] == hashlib.sha256(b'{"a":1}\n').hexdigest()
+    assert manifest["files"][0]["bytes"] == path.stat().st_size
+    assert manifest["mismatches"] == 0
+
+    changed = bytearray(path.read_bytes())
+    changed[-2] ^= 0x01
+    path.write_bytes(bytes(changed))
+    reread = _manifest_mismatches(tmp_path, manifest["files"])
+    assert reread["count"] == 1
+    assert reread["details"][0]["name"] == "agent-bundle.json"
+    assert reread["details"][0]["expected_sha256"] != reread["details"][0]["actual_sha256"]
 
 
 def test_remote_evidence(
@@ -245,3 +291,5 @@ def test_remote_evidence(
     _write_json(root, "manifest.json", manifest)
     assert manifest["files"]
     assert manifest["mismatches"] == 0
+    reread = _manifest_mismatches(root, manifest["files"])
+    assert reread["count"] == 0

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "insurance_claim"
-version = "0.4.1"
+version = "0.4.2"
 description = "医保核算：逐笔算清可报金额、个人负担与资料缺口，输出待核实报销说明"
 readme = "README.md"
 requires-python = ">=3.10"
