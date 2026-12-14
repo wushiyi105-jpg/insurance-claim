@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from insurance_claim.domain.analysis import sha256_value
-from insurance_claim.domain.model import validate_model_output
+from insurance_claim.domain.model import base_request_sha256, validate_model_output
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_PATH = ROOT / "examples" / "insurance-claim-case.json"
@@ -112,7 +112,7 @@ def build_review(draft: dict[str, Any]) -> dict[str, Any]:
     return validate_model_output(review, draft)
 
 
-def build_model_run(review: dict[str, Any]) -> dict[str, Any]:
+def build_model_run(review: dict[str, Any], draft: dict[str, Any]) -> dict[str, Any]:
     return {
         "run_id": "synthetic-run-0001",
         "provider": "openai-compatible",
@@ -123,7 +123,7 @@ def build_model_run(review: dict[str, Any]) -> dict[str, Any]:
         "response_format": "json_object",
         "created_at": "2026-12-10T11:00:00+00:00",
         "elapsed_ms": 14,
-        "request_sha256": sha256_value({"synthetic": True}),
+        "request_sha256": base_request_sha256(draft, "synthetic-insurance"),
         "output_sha256": sha256_value(review),
         "status": "validated",
     }

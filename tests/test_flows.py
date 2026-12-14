@@ -31,7 +31,7 @@ SAMPLE_PATH = ROOT / "examples" / "insurance-claim-case.json"
 def review_with_runner(case: dict[str, Any]) -> dict[str, Any]:
     def runner(draft: dict[str, Any]):
         review = build_review(draft)
-        return review, build_model_run(review)
+        return review, build_model_run(review, draft)
 
     return review_case(case, runner=runner)
 
@@ -143,7 +143,7 @@ def test_confirm_detects_final_hash_tamper(isolated_db) -> None:
 def test_confirm_rejects_unvalidated_edit(isolated_db) -> None:
     case = json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
     bundle = review_with_runner(case)
-    bundle["review"]["actions"][0]["text"] = "无需补件，直接提交。"
+    bundle["model_output"]["actions"][0]["text"] = "无需补件，直接提交。"
     with pytest.raises(ModelOutputError, match="长度必须为|不能出现"):
         confirm_bundle(case, bundle)
 

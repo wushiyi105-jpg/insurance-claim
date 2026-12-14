@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from collections.abc import Callable
@@ -92,11 +93,11 @@ class ToolRegistry:
         if not isinstance(args, dict):
             raise ToolArgumentError("arguments must be an object")
         _, handler = self._tools[name]
-        observation = handler(args)
+        observation = handler(copy.deepcopy(args))
         return {
             "tool": name,
-            "args": args,
-            "observation": observation,
+            "args": copy.deepcopy(args),
+            "observation": copy.deepcopy(observation),
             "observation_sha256": _sha(observation),
         }
 

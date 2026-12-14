@@ -28,6 +28,7 @@ jobs:
       - name: Test
         env:
           INSURANCE_CLAIM_SYNTHETIC_EVIDENCE: ${{ github.workspace }}/synthetic-http-evidence.json
+          INSURANCE_CLAIM_EVIDENCE_DIR: ${{ github.workspace }}/test-evidence
           INSURANCE_CLAIM_DB: ${{ github.workspace }}/pytest.db
         run: pytest -q --junitxml=junit.xml
       - name: Upload JUnit
@@ -36,6 +37,13 @@ jobs:
         with:
           name: junit-${{ matrix.python-version }}
           path: junit.xml
+          if-no-files-found: warn
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python-version }}
+          path: test-evidence
           if-no-files-found: warn
       - name: Upload synthetic evidence
         if: always()

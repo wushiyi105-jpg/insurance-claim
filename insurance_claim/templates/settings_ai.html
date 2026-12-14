@@ -1,16 +1,23 @@
 {% extends "base.html" %}
 {% block body %}
+{% set source_labels = {'environment': '环境变量优先', 'database': '应用保存', 'mixed': '混合（逐字段 env 优先）', 'none': '未配置'} %}
 <section class="head"><div><p class="eyebrow">AI 设置 · BYOK</p><h1>运行时模型由你配置</h1>
-<p class="muted">Key 只在本机 SQLite 加密保存，页面只显示尾四位。</p></div></section>
-<section class="panel"><h2>当前配置</h2><table class="stack"><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
-<tr><td data-label="项">Base URL</td><td data-label="值">{{ view.base_url or '未设置' }}</td></tr>
-<tr><td data-label="项">模型</td><td data-label="值">{{ view.model or '未设置' }}</td></tr>
-<tr><td data-label="项">Key</td><td data-label="值">{{ view.key_masked or '未设置' }}</td></tr>
-<tr><td data-label="项">来源</td><td data-label="值">{{ '本机设置' if view.source == 'database' else '环境变量' }}</td></tr>
-<tr><td data-label="项">更新时间</td><td data-label="值">{{ view.updated_at or '—' }}</td></tr></tbody></table></section>
-<section class="panel"><h2>保存</h2><form id="settings-form">
-<label class="field">Base URL<input id="base-url" name="base_url" value="{{ view.base_url }}" placeholder="https://api.example.com/v1" required></label>
-<label class="field">模型<input id="model" name="model" value="{{ view.model }}" placeholder="model-name" required></label>
+<p class="muted">Key 只在本机 SQLite 加密保存，页面只显示尾四位；生效配置每次实时解析，环境变量逐字段优先。</p></div></section>
+<section class="panel"><h2>生效配置（最近一次调用使用）</h2><table class="stack"><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td data-label="项">Base URL</td><td data-label="值">{{ view.effective_base_url or '未设置' }}</td></tr>
+<tr><td data-label="项">模型</td><td data-label="值">{{ view.effective_model or '未设置' }}</td></tr>
+<tr><td data-label="项">Key</td><td data-label="值">{{ view.effective_key_masked or '未设置' }}</td></tr>
+<tr><td data-label="项">超时（秒）</td><td data-label="值">{{ view.effective_timeout }}</td></tr>
+<tr><td data-label="项">来源</td><td data-label="值">{{ source_labels.get(view.effective_source, view.effective_source) }}</td></tr>
+<tr><td data-label="项">环境变量字段</td><td data-label="值">{{ view.env_fields|join('、') if view.env_fields else '无' }}</td></tr></tbody></table></section>
+<section class="panel"><h2>应用保存值</h2><table class="stack"><thead><tr><th>项</th><th>值</th></tr></thead><tbody>
+<tr><td data-label="项">Base URL</td><td data-label="值">{{ view.saved_base_url or '未设置' }}</td></tr>
+<tr><td data-label="项">模型</td><td data-label="值">{{ view.saved_model or '未设置' }}</td></tr>
+<tr><td data-label="项">Key</td><td data-label="值">{{ view.saved_key_masked or '未设置' }}</td></tr>
+<tr><td data-label="项">更新时间</td><td data-label="值">{{ view.saved_updated_at or '—' }}</td></tr></tbody></table></section>
+<section class="panel"><h2>保存到应用</h2><form id="settings-form">
+<label class="field">Base URL<input id="base-url" name="base_url" value="{{ view.saved_base_url }}" placeholder="https://api.example.com/v1" required></label>
+<label class="field">模型<input id="model" name="model" value="{{ view.saved_model }}" placeholder="model-name" required></label>
 <label class="field">API Key（留空不改）<input id="api-key" name="api_key" type="password" placeholder="sk-..."></label>
 <div class="actions"><button class="btn primary" type="submit">保存</button><button class="btn" id="probe" type="button">探测连通性</button><button class="btn danger" id="clear" type="button">清除 Key</button></div></form>
 <div id="status" class="status" role="status"></div></section>

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
 import urllib.error
@@ -76,35 +75,10 @@ class ModelOutputError(ValueError):
     """模型输出未通过门禁。"""
 
 
-def _float_env(name: str, default: float) -> float:
-    raw = os.getenv(name)
-    if raw is None or not raw.strip():
-        return default
-    try:
-        value = float(raw)
-    except ValueError as exc:
-        raise ModelConfigError(f"环境变量 {name} 必须是数字") from exc
-    if value <= 0:
-        raise ModelConfigError(f"环境变量 {name} 必须大于 0")
-    return value
-
-
 def model_config() -> dict[str, Any]:
-    base_url = (os.getenv("LLM_BASE_URL") or "").strip().rstrip("/")
-    model = (os.getenv("LLM_MODEL") or "").strip()
-    api_key = (os.getenv("LLM_API_KEY") or "").strip()
-    pairs = (("LLM_BASE_URL", base_url), ("LLM_MODEL", model), ("LLM_API_KEY", api_key))
-    missing = [name for name, value in pairs if not value]
-    if missing:
-        raise ModelConfigError(f"运行时模型未配置：缺少 {', '.join(missing)}")
-    if not base_url.startswith(("http://", "https://")):
-        raise ModelConfigError("LLM_BASE_URL 必须以 http:// 或 https:// 开头")
-    return {
-        "base_url": base_url,
-        "model": model,
-        "api_key": api_key,
-        "timeout": _float_env("LLM_TIMEOUT", DEFAULT_TIMEOUT),
-    }
+    from insurance_claim.domain.ai_settings import effective_config
+
+    return effective_config()
 
 
 def model_status() -> dict[str, Any]:
@@ -154,6 +128,16 @@ def build_prompt(draft: dict[str, Any]) -> list[dict[str, str]]:
             "content": "以下是程序算定的核算事实，请按系统要求输出 JSON：\n" + payload,
         },
     ]
+
+
+def base_request_sha256(draft: dict[str, Any], model: str) -> str:
+    payload = {
+        "model": model,
+        "messages": build_prompt(draft),
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+    }
+    return sha256_value(payload)
 
 
 def _collect_numbers(value: Any, out: set[str]) -> None:
@@ -362,7 +346,7 @@ def run_model(draft: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     )
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(request, timeout=config["timeout"]) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=float(config["timeout"])) as response:  # noqa: S310
             raw = response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as exc:
         raise ModelCallError(f"模型端点返回 HTTP {exc.code}") from exc
@@ -390,7 +374,7 @@ def run_model(draft: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         "response_format": "json_object",
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "elapsed_ms": elapsed_ms,
-        "request_sha256": sha256_value(prompt),
+        "request_sha256": sha256_value(body),
         "output_sha256": sha256_value(review),
         "status": "validated",
     }
@@ -436,7 +420,7 @@ def chat_json(
     for attempt in range(attempts):
         request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=config["timeout"]) as response:  # noqa: S310
+            with urllib.request.urlopen(request, timeout=float(config["timeout"])) as response:  # noqa: S310
                 raw = response.read()
             break
         except urllib.error.HTTPError as exc:
@@ -455,8 +439,8 @@ def chat_json(
     return _parse_content(content)
 
 
-def probe_model() -> dict[str, Any]:
-    config = model_config()
+def probe_model(config: dict[str, Any] | None = None) -> dict[str, Any]:
+    config = config or model_config()
     started = time.monotonic()
     try:
         chat_json(

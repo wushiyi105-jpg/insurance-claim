@@ -245,7 +245,7 @@ def test_run_model_success(sample_case: dict[str, Any], synthetic_model) -> None
     assert run["output_sha256"] == sha256_value(review)
     assert server.requests
     payload = server.requests[0]
-    assert run["request_sha256"] == sha256_value(payload["messages"])
+    assert run["request_sha256"] == sha256_value(payload)
     assert payload["temperature"] == 0
     assert payload["response_format"] == {"type": "json_object"}
     assert payload["messages"][0]["role"] == "system"

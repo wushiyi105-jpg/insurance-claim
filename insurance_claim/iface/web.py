@@ -12,7 +12,6 @@ from fastapi.templating import Jinja2Templates
 
 from insurance_claim import __version__
 from insurance_claim.domain.ai_settings import (
-    apply_env,
     clear_key,
     probe_saved,
     save_settings,
@@ -40,7 +39,6 @@ SAMPLE_PATH = ROOT / "examples" / "insurance-claim-case.json"
 
 app = FastAPI(title="医保核算", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
-apply_env()
 
 
 def page(request: Request, name: str, context: dict[str, Any]) -> HTMLResponse:
@@ -184,9 +182,11 @@ def api_confirm(payload: Annotated[dict[str, Any], Body()]) -> dict[str, Any]:
     edits = payload.get("action_edits") or payload.get("edits") or {}
     if not isinstance(case, dict) or not isinstance(bundle, dict):
         raise HTTPException(status_code=422, detail="case 与 bundle 必须是对象")
+    if not isinstance(edits, dict):
+        raise HTTPException(status_code=422, detail="action_edits 必须是对象")
     try:
-        if bundle.get("status") == "reviewed" and edits and bundle.get("stage") != "agent":
-            return confirm_bundle(case, apply_action_edits(bundle, edits))
+        if bundle.get("status") == "reviewed" and edits:
+            bundle = apply_action_edits(bundle, edits)
         return confirm_bundle(case, bundle)
     except (CaseValidationError, ModelOutputError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
